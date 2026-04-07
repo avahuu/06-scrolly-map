@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>MapLibre Scrollytelling Demo</title>
+
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet" />
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+    }
+
+    .story-block {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      padding: 1rem 2rem;
+    }
+
+    .story-card {
+      width: 100%;
+      background: #fff;
+      border: 1px solid #ddd;
+      border-radius: 0.75rem;
+      padding: 1.5rem;
+      box-shadow: 0 0.5rem 1rem rgba(0,0,0,0.08);
+    }
+
+    .map-column {
+      position: relative;
+      min-height: 100vh;
+    }
+
+    .map-fixed {
+      position: fixed;
+      top: 0;
+      right: 0;
+      z-index: -1;
+      width: 100%;
+      height: 100vh;
+    }
+
+    #map {
+      width: 100%;
+      height: 100%;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container-fluid">
+    <div class="row">
+      
+      <!-- Story cards holder-->
+      <div class="col-12 col-lg-5 story-column" id="story">
+
+        <!-- the first story block hard-coded. The others are generated -->
+        <section class="story-block intro-block">
+          <div class="story-card" data-card-type="intro">
+            <h2 class="h4 mb-3 text-center">International Reporting Trip in Mexico</h2>
+            <p class="mb-0 text-center">Berkeley Journalism  2026</p>
+          </div>
+        </section>
+
+      </div>
+
+      <!-- Map holder -->
+      <div class="col-12 map-column">
+        <div class="map-fixed">
+          <div id="map"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const locations = [
+        {title: "Teotihuacán Pyramids in Mexico",
+            lat: 19.685484,
+            lon: -98.868029,
+            zoom: 12,
+            description: "The ancient city of Teotihuacán, home to the Pyramid of the Sun and Moon, is one of Mesoamerica’s most significant archaeological sites. Once a thriving urban center, it reflects complex urban planning and cultural influence that still shapes Mexico’s historical identity.",
+            image: "https://media.journalism.berkeley.edu/upload/2026/04/1775603788cd5d668.jpeg"
+          },
+        {title: "Bloomberg News Mexico City bureau",
+            lat: 19.452655,
+            lon: -99.196342,
+            zoom: 12,
+            description: "Located in Mexico City’s financial and political hub, Bloomberg’s bureau represents a key node in global business journalism. It connects local economic developments in Mexico to international markets, shaping how financial news is reported and understood worldwide.",
+            image: "https://media.journalism.berkeley.edu/upload/2026/04/1775604076d7c6358.jpeg",
+        },
+        {title: "Arenas México",
+            lat: 19.141831,
+            lon: -98.457643,
+            zoom: 12,
+            description: "Arena México is the historic home of lucha libre, Mexico’s iconic form of professional wrestling."
+        },
+        {title: "Floating gardens in Xochimilco",
+            lat: 19.2850,
+            lon: -99.1036,
+            zoom: 12,
+            description: "a UNESCO-recognized remnant of the Aztec agricultural system",
+            image: "https://media.journalism.berkeley.edu/upload/2026/04/17756039430799a5e.jpeg",
+          },
+      
+      {title: "Grupo Televisa headquarters in Mexico City",
+            lat: 19.43515049621846,
+            lon: -99.14935757988984,
+            zoom: 12,
+            description: "Visiting the headquarters of Grupo Televisa, one of Latin America’s largest media companies, offers insight into the heart of Mexico’s entertainment industry. From producing telenovelas to broadcasting news, Televisa plays a pivotal role in shaping Mexican culture and media consumption.",
+            image: "https://media.journalism.berkeley.edu/upload/2026/04/17756040447343f4b.jpeg",
+          },
+      
+      {title: "Economic Development for Mexico City office",
+            lat: 19.394900513302115,
+            lon: -99.1550706777664,
+            zoom: 12,
+            description: "Chat with Mexico City's Economic Development Minister, Manola Zabalza. Sit in on a discussion with architects, artists, and urban developers on how to improve the city",
+            image: "https://media.journalism.berkeley.edu/upload/2026/04/177560424212b7d6f.png"
+          }
+      ]
+
+
+
+    //Check out other basemap options here: https://madewithmaplibre.com/basemaps/gallery
+    const map = new maplibregl.Map({
+      container: "map",
+      style: "https://basemaps.cartocdn.com/gl/positron-gl-style/style.json",
+      center: [-98.5795, 39.8283],
+      zoom: 3
+    });
+
+    //disable all interactions with the map
+    map.scrollZoom.disable();
+    map.dragPan.disable();
+    map.dragRotate.disable();
+    map.touchZoomRotate.disable();
+    map.doubleClickZoom.disable();
+    map.keyboard.disable();
+
+    // Add markers
+    locations.forEach(location => {
+      new maplibregl.Marker()
+        .setLngLat([location.lon, location.lat])
+        .addTo(map);
+    });
+
+    // Build bounds for opening overview
+    const openingBounds = new maplibregl.LngLatBounds();
+    locations.forEach(location => {
+      openingBounds.extend([location.lon, location.lat]);
+    });
+
+    const storyContainer = document.querySelector("#story");
+
+    locations.forEach((location, index) => {
+      const block = document.createElement("section");
+      block.className = "story-block";
+
+      block.innerHTML = `
+        <div class="story-card" data-card-type="location" data-location-index="${index}">
+          <h2 class="h4 mb-3">${location.title}</h2>
+          <p class="mb-0">${location.description}</p>
+          ${location.image ? `<img src="${location.image}" 
+          style="width:100%; border-radius:10px; margin-bottom:10px;" />
+          </div>` : ''}
+      `;
+
+      storyContainer.appendChild(block);
+    });
+
+    const introCard = document.querySelector('.story-card[data-card-type="intro"]');
+    const allCards = document.querySelectorAll("#story .story-card");
+
+    let activeState = null;
+
+    function showOpeningOverview(animated = true) {
+      if (activeState === "intro") return;
+      activeState = "intro";
+
+      map.fitBounds(openingBounds, {
+        padding: { top: 80, right: 80, bottom: 80, left: 80 },
+        maxZoom: 5,
+        duration: animated ? 1200 : 0
+      });
+    }
+
+    function activateLocation(locationIndex) {
+      if (activeState === locationIndex) return;
+
+      const location = locations[locationIndex];
+      if (!location) return;
+
+      activeState = locationIndex;
+
+      map.flyTo({
+        center: [location.lon, location.lat],
+        zoom: location.zoom,
+        speed: 0.9,
+        curve: 1.2,
+        essential: true
+      });
+    }
+
+    function getClosestCardToViewportMiddle() {
+      const viewportMid = window.innerHeight / 2;
+      let closestCard = null;
+      let closestDistance = Infinity;
+
+      allCards.forEach(card => {
+        const rect = card.getBoundingClientRect();
+        const cardCenter = rect.top + (rect.height / 2);
+        const distance = Math.abs(cardCenter - viewportMid);
+
+        if (distance < closestDistance) {
+          closestDistance = distance;
+          closestCard = card;
+        }
+      });
+
+      return closestCard;
+    }
+
+    function updateMapFromScroll() {
+      const closestCard = getClosestCardToViewportMiddle();
+      if (!closestCard) return;
+
+      const cardType = closestCard.dataset.cardType;
+
+      if (cardType === "intro") {
+        showOpeningOverview();
+        return;
+      }
+
+      if (cardType === "location") {
+        const locationIndex = Number(closestCard.dataset.locationIndex);
+        activateLocation(locationIndex);
+      }
+    }
+
+  
+    const observer = new IntersectionObserver(
+      entries => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            updateMapFromScroll();
+            break;
+          }
+        }
+      },
+      {
+        root: null,
+        rootMargin: "-45% 0px -45% 0px",
+        threshold: 0
+      }
+    );
+
+    allCards.forEach(card => observer.observe(card));
+
+    window.addEventListener("scroll", updateMapFromScroll, { passive: true });
+    window.addEventListener("resize", updateMapFromScroll);
+
+    map.on("load", () => {
+      showOpeningOverview(false);
+    });
+  </script>
+</body>
+</html>
